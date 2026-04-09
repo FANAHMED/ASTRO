@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إتمام الطلب - ASTRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'arabic': ['Tajawal', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', Arial, sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .step-indicator { position: relative; }
+        .step-indicator::after { content: ''; position: absolute; top: 50%; left: -50%; width: 100%; height: 2px; background: #e5e7eb; z-index: -1; }
+        .step-indicator.active::after { background: #8b5cf6; }
+        .step-indicator.completed::after { background: #10b981; }
+        .payment-method { transition: all 0.3s ease; border: 2px solid transparent; }
+        .payment-method.selected { border-color: #8b5cf6; background: #f3f4f6; }
+        .form-section { opacity: 0.6; pointer-events: none; transition: all 0.3s ease; }
+        .form-section.active { opacity: 1; pointer-events: auto; }
+        .security-badge { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <a href="ASTRO_enhanced.html" class="text-2xl font-bold text-purple-600">🖱️ ASTRO</a>
+                </div>
+                
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <button onclick="window.location.href='search_results.html'" class="p-2 text-gray-600 hover:text-purple-600">🔍</button>
+                    <button onclick="window.location.href='products.html'" class="p-2 text-gray-600 hover:text-purple-600 relative">
+                        🛒 <span id="cartCount" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-1">0</span>
+                    </button>
+                    <div class="relative">
+                        <button id="userButton" class="p-2 text-gray-600 hover:text-purple-600">👤</button>
+                        <div id="userMenu" class="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg min-w-48 z-50 hidden">
+                            <div id="userMenuContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Breadcrumb -->
+    <nav class="bg-white border-b border-gray-200 py-4">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center space-x-2 space-x-reverse text-sm text-gray-600">
+                <a href="ASTRO_enhanced.html" class="hover:text-purple-600 transition">الرئيسية</a>
+                <span>←</span>
+                <a href="products.html" class="hover:text-purple-600 transition">المنتجات</a>
+                <span>←</span>
+                <span class="text-purple-600 font-medium">إتمام الطلب</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Progress Steps -->
+    <section class="bg-white py-6 border-b border-gray-200">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-center space-x-8 space-x-reverse">
+                <div class="step-indicator active flex items-center">
+                    <div class="w-10 h-10 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold">1</div>
+                    <span class="mr-3 font-medium">معلومات الشحن</span>
+                </div>
+                <div class="step-indicator flex items-center">
+                    <div class="w-10 h-10 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center font-bold">2</div>
+                    <span class="mr-3 text-gray-600">طريقة الدفع</span>
+                </div>
+                <div class="step-indicator flex items-center">
+                    <div class="w-10 h-10 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center font-bold">3</div>
+                    <span class="mr-3 text-gray-600">مراجعة الطلب</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Checkout Form -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-xl p-8">
+                    <!-- Step 1: Shipping Information -->
+                    <div id="step1" class="form-section active">
+                        <div class="flex items-center mb-6">
+                            <div class="w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold mr-3">1</div>
+                            <h2 class="text-2xl font-bold text-gray-800">معلومات الشحن</h2>
+                        </div>
+                        
+                        <form id="shippingForm" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">الاسم الأول *</label>
+                                    <input type="text" id="firstName" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">الاسم الأخير *</label>
+                                    <input type="text" id="lastName" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" required>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">البريد الإلكتروني *</label>
+                                <input type="email" id="email" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">رقم الهاتف *</label>
+                                <input type="tel" id="phone" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">العنوان الكامل *</label>
+                                <textarea id="address" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="المنطقة، الشارع، رقم المبنى، الطابق..." required></textarea>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">المدينة *</label>
+                                    <select id="city" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" required>
+                                        <option value="">اختر المدينة</option>
+                                        <option value="المنامة">المنامة</option>
+                                        <option value="المحرق">المحرق</option>
+                                        <option value="الرفاع">الرفاع</option>
+                                        <option value="مدينة حمد">مدينة حمد</option>
+                                        <option value="مدينة عيسى">مدينة عيسى</option>
+                                        <option value="سترة">سترة</option>
+                                        <option value="جدحفص">جدحفص</option>
+                                        <option value="عالي">عالي</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">الرمز البريدي</label>
+                                    <input type="text" id="postalCode" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-end">
+                                <button type="button" onclick="app.nextStep()" class="bg-purple-600 text-white px-8 py-3 rounded-lg hover:bg-purple-700 transition font-semibold">
+                                    التالي ←
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Step 2: Payment Method -->
+                    <div id="step2" class="form-section">
+                        <div class="flex items-center mb-6">
+                            <div class="w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold mr-3">2</div>
+                            <h2 class="text-2xl font-bold text-gray-800">طريقة الدفع</h2>
+                        </div>
+                        
+                        <!-- Payment Methods -->
+                        <div class="space-y-4 mb-6">
+                            <div class="payment-method p-4 rounded-lg border cursor-pointer" onclick="app.selectPaymentMethod('cash')">
+                                <div class="flex items-center">
+                                    <input type="radio" name="paymentMethod" value="cash" class="mr-3">
+                                    <div class="flex items-center">
+                                        <span class="text-2xl mr-3">💵</span>
+                                        <div>
+                                            <h3 class="font-semibold">الدفع عند الاستلام</h3>
+                                            <p class="text-sm text-gray-600">ادفع نقداً عند وصول الطلب</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="payment-method p-4 rounded-lg border cursor-pointer" onclick="app.selectPaymentMethod('card')">
+                                <div class="flex items-center">
+                                    <input type="radio" name="paymentMethod" value="card" class="mr-3">
+                                    <div class="flex items-center">
+                                        <span class="text-2xl mr-3">💳</span>
+                                        <div>
+                                            <h3 class="font-semibold">بطاقة ائتمانية</h3>
+                                            <p class="text-sm text-gray-600">Visa, Mastercard, American Express</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Credit Card Form -->
+                        <div id="cardForm" class="space-y-6 hidden">
+                            <div class="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-xl">
+                                <div class="flex items-center mb-4">
+                                    <div class="security-badge w-8 h-8 rounded-full flex items-center justify-center mr-3">
+                                        <span class="text-white text-sm">🔒</span>
+                                    </div>
+                                    <span class="text-sm font-medium text-gray-700">معلوماتك محمية بتشفير SSL</span>
+                                </div>
+                                
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">رقم البطاقة *</label>
+                                        <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" oninput="app.formatCardNumber(this)">
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">اسم حامل البطاقة *</label>
+                                        <input type="text" id="cardName" placeholder="الاسم كما هو مكتوب على البطاقة" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">تاريخ الانتهاء *</label>
+                                            <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent" oninput="app.formatExpiry(this)">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">CVV *</label>
+                                            <input type="text" id="cardCVV" placeholder="123" maxlength="4" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between">
+                            <button type="button" onclick="app.prevStep()" class="border border-gray-300 text-gray-700 px-8 py-3 rounded-lg hover:bg-gray-50 transition font-semibold">
+                                ← السابق
+                            </button>
+                            <button type="button" onclick="app.nextStep()" class="bg-purple-600 text-white px-8 py-3 rounded-lg hover:bg-purple-700 transition font-semibold">
+                                التالي ←
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Order Review -->
+                    <div id="step3" class="form-section">
+                        <div class="flex items-center mb-6">
+                            <div class="w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold mr-3">3</div>
+                            <h2 class="text-2xl font-bold text-gray-800">مراجعة الطلب</h2>
+                        </div>
+                        
+                        <div class="space-y-6">
+                            <!-- Order Summary -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <h3 class="text-lg font-semibold mb-4">ملخص الطلب</h3>
+                                <div id="orderSummary">
+                                    <!-- Order items will be loaded here -->
+                                </div>
+                            </div>
+                            
+                            <!-- Shipping Info Summary -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <h3 class="text-lg font-semibold mb-4">معلومات الشحن</h3>
+                                <div id="shippingSummary">
+                                    <!-- Shipping info will be loaded here -->
+                                </div>
+                            </div>
+                            
+                            <!-- Payment Info Summary -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <h3 class="text-lg font-semibold mb-4">طريقة الدفع</h3>
+                                <div id="paymentSummary">
+                                    <!-- Payment info will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between mt-8">
+                            <button type="button" onclick="app.prevStep()" class="border border-gray-300 text-gray-700 px-8 py-3 rounded-lg hover:bg-gray-50 transition font-semibold">
+                                ← السابق
+                            </button>
+                            <button type="button" onclick="app.submitOrder()" class="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 transition font-semibold">
+                                تأكيد الطلب 🎉
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Summary Sidebar -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-2xl shadow-xl p-6 sticky top-24">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">ملخص الطلب</h3>
+                    
+                    <div id="cartItems" class="space-y-4 mb-6">
+                        <!-- Cart items will be loaded here -->
+                    </div>
+                    
+                    <div class="border-t pt-4 space-y-3">
+                        <div class="flex justify-between text-sm">
+                            <span>المجموع الفرعي:</span>
+                            <span id="subtotal">0 د.ب</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span>الشحن:</span>
+                            <span class="text-green-600 font-medium">مجاني</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span>الضريبة:</span>
+                            <span id="tax">0 د.ب</span>
+                        </div>
+                        <div class="border-t pt-3">
+                            <div class="flex justify-between text-lg font-bold">
+                                <span>المجموع الكلي:</span>
+                                <span id="total" class="text-purple-600">0 د.ب</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <div class="flex items-center">
+                            <span class="text-green-600 text-xl mr-2">🚚</span>
+                            <div>
+                                <p class="text-sm font-medium text-green-800">توصيل مجاني</p>
+                                <p class="text-xs text-green-600">خلال 2-3 أيام عمل</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Order Success Modal -->
+    <div id="orderSuccessModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full p-8 text-center">
+                <div class="text-6xl mb-4">🎉</div>
+                <h3 class="text-2xl font-bold text-green-600 mb-4">تم تأكيد طلبك!</h3>
+                <p class="text-gray-600 mb-6">شكراً لك! تم استلام طلبك بنجاح وسيتم التواصل معك قريباً لتأكيد التفاصيل.</p>
+                <div class="bg-gray-50 p-4 rounded-lg mb-6">
+                    <p class="text-sm text-gray-600">رقم الطلب: <span id="orderNumber" class="font-bold text-purple-600">#12345</span></p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="window.location.href='ASTRO_enhanced.html'" class="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg hover:bg-gray-400 transition font-semibold">
+                        العودة للرئيسية
+                    </button>
+                    <button onclick="window.location.href='products.html'" class="flex-1 bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition font-semibold">
+                        متابعة التسوق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="shared_data.js"></script>
+    <script src="checkout.js"></script>
+</body>
+</html>
+

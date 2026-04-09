@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة إدارة MousePad Pro المتقدمة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'arabic': ['Tajawal', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', Arial, sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .sidebar-gradient { background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .modal-backdrop { backdrop-filter: blur(5px); }
+        .chat-container { max-height: 400px; overflow-y: auto; }
+        .message-bubble { max-width: 80%; word-wrap: break-word; }
+        .user-message { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .admin-message { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .sidebar-item { transition: all 0.3s ease; }
+        .sidebar-item:hover { background: rgba(255,255,255,0.1); }
+        .sidebar-item.active { background: rgba(255,255,255,0.2); border-right: 4px solid #667eea; }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen gradient-bg flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">لوحة إدارة MousePad Pro</h1>
+                <p class="text-gray-600">مرحباً، مدير النظام</p>
+            </div>
+            
+            <form id="adminLoginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">البريد الإلكتروني</label>
+                    <input type="email" id="adminEmail" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="البريد الإلكتروني" required>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">كلمة المرور</label>
+                    <input type="password" id="adminPassword" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="كلمة المرور" required>
+                </div>
+                
+                <button type="submit" class="w-full gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition">
+                    تسجيل الدخول 🔑
+                </button>
+            </form>
+            
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                <p class="text-sm text-blue-800 font-medium">بيانات تسجيل الدخول:</p>
+                <p class="text-sm text-blue-600">البريد: admin@mousepadpro.bh</p>
+                <p class="text-sm text-blue-600">كلمة المرور: admin123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="mainDashboard" class="hidden min-h-screen flex">
+        <!-- Sidebar -->
+        <div class="w-64 sidebar-gradient text-white">
+            <div class="p-6">
+                <h2 class="text-xl font-bold">MousePad Pro إدارة</h2>
+                <p class="text-sm opacity-75">لوحة التحكم المتقدمة</p>
+            </div>
+            
+            <nav class="mt-6">
+                <a href="#" class="sidebar-item active flex items-center px-6 py-3" data-section="dashboard">
+                    <span class="mr-3">📊</span>
+                    <span>لوحة المعلومات</span>
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-6 py-3" data-section="products">
+                    <span class="mr-3">📦</span>
+                    <span>إدارة المنتجات</span>
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-6 py-3" data-section="orders">
+                    <span class="mr-3">🛒</span>
+                    <span>إدارة الطلبات</span>
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-6 py-3" data-section="users">
+                    <span class="mr-3">👥</span>
+                    <span>إدارة المستخدمين</span>
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-6 py-3" data-section="tickets">
+                    <span class="mr-3">🎫</span>
+                    <span>تذاكر الدعم</span>
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-6 py-3" data-section="analytics">
+                    <span class="mr-3">📈</span>
+                    <span>التقارير والتحليلات</span>
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-6 py-3" data-section="settings">
+                    <span class="mr-3">⚙️</span>
+                    <span>إعدادات الموقع</span>
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-6 py-3" data-section="content">
+                    <span class="mr-3">📝</span>
+                    <span>إدارة المحتوى</span>
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-6 py-3" data-section="notifications">
+                    <span class="mr-3">🔔</span>
+                    <span>التنبيهات</span>
+                </a>
+            </nav>
+            
+            <div class="absolute bottom-0 w-64 p-6">
+                <button id="logoutBtn" class="w-full bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition">
+                    تسجيل الخروج 🚪
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h1 id="pageTitle" class="text-2xl font-bold text-gray-800">لوحة المعلومات</h1>
+                        <p id="pageSubtitle" class="text-gray-600">نظرة عامة على النشاط</p>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4 space-x-reverse">
+                        <button id="refreshDataBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                            تحديث البيانات 🔄
+                        </button>
+                        <button id="exportDataBtn" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
+                            تصدير البيانات 📥
+                        </button>
+                        <div class="text-sm text-gray-600">
+                            <div id="currentTime"></div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <main class="flex-1 p-6 overflow-y-auto">
+                <div id="contentArea">
+                    <!-- Content will be loaded here -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Ticket Chat Modal -->
+    <div id="adminTicketChatModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-2xl w-full p-6 max-h-[80vh] flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">محادثة الدعم الفني - إدارة</h3>
+                    <button id="closeAdminTicketChatModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                
+                <div id="adminTicketInfo" class="bg-gray-100 p-3 rounded-lg mb-4">
+                    <!-- Ticket info will be loaded here -->
+                </div>
+                
+                <div id="adminChatMessages" class="chat-container flex-1 border border-gray-200 rounded-lg p-4 mb-4 space-y-3">
+                    <!-- Chat messages will be loaded here -->
+                </div>
+                
+                <div class="flex gap-2">
+                    <input type="text" id="adminChatInput" class="flex-1 border border-gray-300 rounded-lg px-3 py-2" placeholder="اكتب ردك هنا...">
+                    <select id="ticketStatusSelect" class="border border-gray-300 rounded-lg px-3 py-2">
+                        <option value="مفتوحة">مفتوحة</option>
+                        <option value="قيد المعالجة">قيد المعالجة</option>
+                        <option value="مغلقة">مغلقة</option>
+                    </select>
+                    <button id="sendAdminMessageBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                        إرسال
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div id="productModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="productModalTitle" class="text-xl font-bold">إضافة منتج جديد</h3>
+                    <button id="closeProductModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <form id="productForm" class="space-y-4">
+                    <input type="hidden" id="productId">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">اسم المنتج</label>
+                        <input type="text" id="productName" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الوصف</label>
+                        <textarea id="productDescription" class="w-full border border-gray-300 rounded-lg px-3 py-2" rows="3" required></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">السعر (د.ب)</label>
+                            <input type="number" id="productPrice" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">المخزون</label>
+                            <input type="number" id="productStock" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الفئة</label>
+                        <select id="productCategory" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                            <option value="ألعاب">ألعاب</option>
+                            <option value="مكتبي">مكتبي</option>
+                            <option value="RGB">RGB</option>
+                            <option value="فاخر">فاخر</option>
+                            <option value="مخصص">مخصص</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الرمز التعبيري</label>
+                        <input type="text" id="productEmoji" class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="🖱️">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">رابط الصورة</label>
+                        <input type="url" id="productImage" class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="https://example.com/image.jpg">
+                    </div>
+                    <div class="flex items-center space-x-4 space-x-reverse">
+                        <div class="flex items-center">
+                            <input type="checkbox" id="productActive" class="mr-2" checked>
+                            <label for="productActive">منتج نشط</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="productNew" class="mr-2">
+                            <label for="productNew">منتج جديد</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition">
+                        حفظ المنتج
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="shared_data.js"></script>
+    <script src="admin_panel_ultimate.js"></script>
+</body>
+</html>
+

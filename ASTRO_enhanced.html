@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASTRO - متجر ماوس بادات احترافي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'arabic': ['Tajawal', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', Arial, sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .modal-backdrop { backdrop-filter: blur(5px); }
+        .chat-container { max-height: 400px; overflow-y: auto; }
+        .message-bubble { max-width: 80%; word-wrap: break-word; }
+        .user-message { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .admin-message { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .cart-sidebar { position: fixed; top: 0; right: -400px; width: 400px; height: 100vh; background: white; z-index: 1000; transition: right 0.3s ease; box-shadow: -5px 0 15px rgba(0,0,0,0.1); }
+        .cart-sidebar.open { right: 0; }
+        .cart-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+        .cart-overlay.open { opacity: 1; visibility: visible; }
+        /* FAQ Styles */
+
+                /* Enhanced FAQ Animations */
+        .faq-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .faq-container input[type="checkbox"]:checked + .faqs-list__item {
+            border-color: #8b5cf6;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.15);
+        }
+        
+        .faq-container input[type="checkbox"]:checked + .faqs-list__item .open-badge {
+            background: #8b5cf6;
+            color: white;
+            transform: rotate(45deg);
+        }
+        
+        .faq-container input[type="checkbox"]:checked + .faqs-list__item .faq-answer {
+            max-height: 200px;
+            opacity: 1;
+            transform: translateY(0);
+            padding-bottom: 1.5rem;
+        }
+        
+        /* Hover effects */
+        .faqs-list__item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Icon animations */
+        .open-badge {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* Search functionality */
+        .search-highlight {
+            background-color: #fef3c7;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        
+        /* Category filters */
+        .category-filter {
+            transition: all 0.2s ease;
+        }
+        
+        .category-filter.active {
+            background: #8b5cf6;
+            color: white;
+        }
+        
+        /* Scroll animations */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sidebar-cart {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .sidebar-cart.open {
+            right: 0;
+        }
+        
+        .cart-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .cart-overlay.active {
+            opacity: 1;
+            visibility: visible;
+                        opacity: 1;
+                transform: translateY(0);
+            }
+        
+        
+        /* Custom scrollbar for answers */
+        .faq-answer::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .faq-answer::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 2px;
+        }
+        
+        .faq-answer::-webkit-scrollbar-thumb {
+            background: #8b5cf6;
+            border-radius: 2px;
+        }
+
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <h1 class="text-2xl font-bold text-purple-600">🖱️ ASTRO</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <button id="searchButton" class="p-2 text-gray-600 hover:text-purple-600">🔍</button>
+                    <button id="cartButton" class="p-2 text-gray-600 hover:text-purple-600 relative">
+                        🛒 <span id="cartCount" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-1">0</span>
+                    </button>
+                    <div class="relative">
+                        <button id="userButton" class="p-2 text-gray-600 hover:text-purple-600">👤</button>
+                        <div id="userMenu" class="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg min-w-48 z-50 hidden">
+                            <div id="userMenuContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="bg-gradient-to-r from-purple-600 to-purple-800 text-white py-20">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-4xl md:text-6xl font-bold mb-6">ASTRO</h2>
+            <p class="text-xl mb-8">ماوس بادات احترافية لتجربة لعب وعمل مثالية</p>
+            <button id="browseProductsBtn" onclick="window.location.href='products.html'" class="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                تصفح المنتجات 🛍️
+            </button>
+        </div>
+    </section>
+
+    <!-- Products Section -->
+    <section class="py-16">
+        <div class="container mx-auto px-4">
+            <h3 class="text-3xl font-bold text-center mb-12">المنتجات الجديدة</h3>
+            <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Products will be loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Cart Sidebar -->
+    <div id="cartOverlay" class="cart-overlay"></div>
+    <div id="cartSidebar" class="sidebar-cart">
+        <div class="p-6 border-b">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xl font-bold">سلة المشتريات</h3>
+                <button id="closeCartButton" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+        </div>
+        
+        <div id="cartItems" class="p-6 flex-1">
+            <!-- Cart items will be loaded here -->
+        </div>
+        
+        <div class="p-6 border-t bg-gray-50">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-lg font-bold">الإجمالي:</span>
+                <span id="cartTotal" class="text-xl font-bold text-purple-600">0 د.ب</span>
+            </div>
+            <button id="checkoutButton" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition">
+                إتمام الطلب
+            </button>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkoutModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">إتمام الطلب</h3>
+                    <button id="closeCheckoutModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <form id="checkoutForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الاسم الكامل</label>
+                        <input type="text" id="customerName" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">رقم الهاتف</label>
+                        <input type="tel" id="customerPhone" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">العنوان</label>
+                        <textarea id="customerAddress" class="w-full border border-gray-300 rounded-lg px-3 py-2" rows="3" required></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">طريقة الدفع</label>
+                        <select id="paymentMethod" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                            <option value="cash">الدفع عند الاستلام</option>
+                            <option value="card">بطاقة ائتمانية</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition">
+                        تأكيد الطلب
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Success Modal -->
+    <div id="orderSuccessModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6 text-center">
+                <div class="text-6xl mb-4">🎉</div>
+                <h3 class="text-2xl font-bold text-green-600 mb-4">شكراً لطلبك!</h3>
+                <p class="text-gray-600 mb-6">تم استلام طلبك بنجاح وسيتم التواصل معك قريباً</p>
+                <div class="space-y-3">
+                    <button id="viewOrderDetailsBtn" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition">
+                        معلومات الطلب
+                    </button>
+                    <button id="closeOrderSuccessModal" class="w-full bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400 transition">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">تسجيل الدخول</h3>
+                    <button id="closeLoginModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">البريد الإلكتروني</label>
+                        <input type="email" id="loginEmail" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">كلمة المرور</label>
+                        <input type="password" id="loginPassword" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition">
+                        تسجيل الدخول
+                    </button>
+                </form>
+                <div class="mt-4 text-center">
+                    <button id="showRegisterForm" class="text-purple-600 hover:underline">إنشاء حساب جديد</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="registerModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">إنشاء حساب جديد</h3>
+                    <button id="closeRegisterModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <form id="registerForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الاسم الكامل</label>
+                        <input type="text" id="registerName" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">البريد الإلكتروني</label>
+                        <input type="email" id="registerEmail" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">رقم الهاتف</label>
+                        <input type="tel" id="registerPhone" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">العنوان</label>
+                        <input type="text" id="registerAddress" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">كلمة المرور</label>
+                        <input type="password" id="registerPassword" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-800 transition">
+                        إنشاء الحساب
+                    </button>
+                </form>
+                <div class="mt-4 text-center">
+                    <button id="showLoginForm" class="text-purple-600 hover:underline">لديك حساب؟ تسجيل الدخول</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Support Modal -->
+    <div id="supportModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">الدعم الفني</h3>
+                    <button id="closeSupportModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <form id="supportForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الموضوع</label>
+                        <input type="text" id="supportSubject" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">نوع المشكلة</label>
+                        <select id="supportCategory" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                            <option value="product">مشكلة في المنتج</option>
+                            <option value="shipping">مشكلة في الشحن</option>
+                            <option value="order">مشكلة في الطلب</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الأولوية</label>
+                        <select id="supportPriority" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                            <option value="منخفضة">منخفضة</option>
+                            <option value="متوسطة">متوسطة</option>
+                            <option value="عالية">عالية</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الرسالة</label>
+                        <textarea id="supportMessage" class="w-full border border-gray-300 rounded-lg px-3 py-2" rows="4" required></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+                        إرسال التذكرة
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Support Success Modal -->
+    <div id="supportSuccessModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6 text-center">
+                <div class="text-6xl mb-4">📧</div>
+                <h3 class="text-2xl font-bold text-blue-600 mb-4">شكراً لتواصلك معنا!</h3>
+                <p class="text-gray-600 mb-6">تم استلام تذكرتك بنجاح وسيتم التواصل معك قريباً</p>
+                <div class="space-y-3">
+                    <button id="viewTicketBtn" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+                        عرض التذكرة
+                    </button>
+                    <button id="closeSupportSuccessModal" class="w-full bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400 transition">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+
+    <!-- User Settings Modal -->
+    <div id="userSettingsModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-4xl w-full p-6 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">إعدادات الحساب</h3>
+                    <button id="closeUserSettingsModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <!-- Sidebar -->
+                    <div class="lg:w-1/4">
+                        <nav class="space-y-2">
+                            <button class="settings-tab w-full text-right px-4 py-2 rounded-lg hover:bg-gray-100 transition" data-tab="general">
+                                ⚙️ الإعدادات العامة
+                            </button>
+                            <button class="settings-tab w-full text-right px-4 py-2 rounded-lg hover:bg-gray-100 transition" data-tab="security">
+                                🔒 الأمان والخصوصية
+                            </button>
+                            <button class="settings-tab w-full text-right px-4 py-2 rounded-lg hover:bg-gray-100 transition" data-tab="orders">
+                                📦 طلباتي
+                            </button>
+                            <button class="settings-tab w-full text-right px-4 py-2 rounded-lg hover:bg-gray-100 transition" data-tab="tickets">
+                                🎫 تذاكر الدعم
+                            </button>
+                            <button class="settings-tab w-full text-right px-4 py-2 rounded-lg hover:bg-gray-100 transition" data-tab="notifications">
+                                🔔 التنبيهات
+                            </button>
+                        </nav>
+                    </div>
+                    
+                    <!-- Content -->
+                    <div class="lg:w-3/4">
+                        <div id="settingsContent">
+                            <!-- Settings content will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ticket Chat Modal -->
+    <div id="ticketChatModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-2xl w-full p-6 max-h-[80vh] flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">محادثة الدعم الفني</h3>
+                    <button id="closeTicketChatModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                
+                <div id="ticketInfo" class="bg-gray-100 p-3 rounded-lg mb-4">
+                    <!-- Ticket info will be loaded here -->
+                </div>
+                
+                <div id="chatMessages" class="chat-container flex-1 border border-gray-200 rounded-lg p-4 mb-4 space-y-3">
+                    <!-- Chat messages will be loaded here -->
+                </div>
+                
+                <div class="flex gap-2">
+                    <input type="text" id="chatInput" class="flex-1 border border-gray-300 rounded-lg px-3 py-2" placeholder="اكتب رسالتك هنا...">
+                    <button id="sendMessageBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                        إرسال
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Search Modal -->
+    <div id="searchModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-4xl w-full p-6 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">البحث في المنتجات</h3>
+                    <button onclick="app.hideSearchModal()" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                
+                <div class="mb-6">
+                    <div class="flex gap-4">
+                        <input type="text" id="searchInput" class="flex-1 border border-gray-300 rounded-lg px-4 py-3 text-lg" placeholder="ابحث عن المنتجات..." onkeypress="if(event.key==='Enter') app.performSearch()">
+                        <button onclick="app.performSearch()" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition font-semibold">
+                            بحث 🔍
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="searchResults">
+                    <div class="text-center py-8 text-gray-500">
+                        <div class="text-6xl mb-4">🔍</div>
+                        <p>ابحث عن المنتجات التي تريدها</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+     <!-- Testimonials Section -->
+    <section class="py-16 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <h3 class="text-3xl font-bold text-center mb-12">آراء العملاء</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="text-4xl mr-3">👤</div>
+                        <div>
+                            <h4 class="font-bold">أحمد محمد</h4>
+                            <div class="flex text-yellow-500">⭐⭐⭐⭐⭐</div>
+                        </div>
+                    </div>
+                    <p class="text-gray-600">"منتجات عالية الجودة وخدمة عملاء ممتازة. أنصح بشدة بالتعامل مع ASTRO."</p>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="text-4xl mr-3">👤</div>
+                        <div>
+                            <h4 class="font-bold">فاطمة علي</h4>
+                            <div class="flex text-yellow-500">⭐⭐⭐⭐⭐</div>
+                        </div>
+                    </div>
+                    <p class="text-gray-600">"سرعة في التوصيل وجودة المنتجات فاقت توقعاتي. شكراً لكم على الخدمة الرائعة."</p>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="text-4xl mr-3">👤</div>
+                        <div>
+                            <h4 class="font-bold">خالد سالم</h4>
+                            <div class="flex text-yellow-500">⭐⭐⭐⭐⭐</div>
+                        </div>
+                    </div>
+                    <p class="text-gray-600">"أفضل متجر للماوس بادات في البحرين. المنتجات أصلية والأسعار معقولة جداً."</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="py-16">
+        <div class="container mx-auto px-4">
+            <!-- Header -->
+            <div class="text-center mb-12 fade-in">
+                <div class="text-6xl mb-4">❓</div>
+                <h2 class="text-4xl font-bold text-gray-800 mb-4">الأسئلة الشائعة</h2>
+                <p class="text-gray-600 text-lg">إجابات على أكثر الأسئلة شيوعاً حول منتجاتنا وخدماتنا</p>
+            </div>
+
+            <!-- Search and Filters -->
+            <div class="max-w-4xl mx-auto mb-12 fade-in">
+                <!-- Search Bar -->
+
+
+                <!-- Category Filters -->
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button onclick="filterFAQs('all')" class="category-filter active px-4 py-2 rounded-full bg-gray-200 text-gray-700 hover:bg-purple-100 hover:text-purple-700 text-sm font-medium">
+                        جميع الأسئلة
+                    </button>
+                    <button onclick="filterFAQs('shipping')" class="category-filter px-4 py-2 rounded-full bg-gray-200 text-gray-700 hover:bg-purple-100 hover:text-purple-700 text-sm font-medium">
+                        الشحن والتوصيل
+                    </button>
+                    <button onclick="filterFAQs('product')" class="category-filter px-4 py-2 rounded-full bg-gray-200 text-gray-700 hover:bg-purple-100 hover:text-purple-700 text-sm font-medium">
+                        المنتجات
+                    </button>
+                    <button onclick="filterFAQs('payment')" class="category-filter px-4 py-2 rounded-full bg-gray-200 text-gray-700 hover:bg-purple-100 hover:text-purple-700 text-sm font-medium">
+                        الدفع والإرجاع
+                    </button>
+                    <button onclick="filterFAQs('support')" class="category-filter px-4 py-2 rounded-full bg-gray-200 text-gray-700 hover:bg-purple-100 hover:text-purple-700 text-sm font-medium">
+                        الدعم الفني
+                    </button>
+                </div>
+            </div>
+
+            <!-- FAQ Items -->
+            <div class="faqs-list grid items-start grid-cols-1 lg:grid-cols-2 gap-6 max-w-6xl mx-auto">
+                <!-- FAQ 1 - Shipping -->
+                <div class="faq-container fade-in" data-category="shipping">
+                    <input class="hidden" type="checkbox" id="faq-110" name="faqs" value="110">
+                    <div class="faqs-list__item bg-white relative overflow-hidden rounded-xl border-2 border-gray-200 hover:border-purple-200 transition-all duration-300">
+                        <label class="block cursor-pointer p-6 pe-16 text-sm leading-6 transition font-semibold text-gray-800" for="faq-110">
+                            متى يصلني الطلب؟
+                            <i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>
+                        </label>
+                        <div class="answer-container">
+                            <div class="faq-answer max-h-0 -translate-y-2 overflow-y-auto px-6 leading-6 text-sm opacity-0 transition-all duration-500">
+                                <div class="bg-purple-50 p-4 rounded-lg mb-4">
+                                    <p class="text-purple-800 font-semibold mb-2">⏰ أوقات التوصيل:</p>
+                                    <ul class="text-purple-700 space-y-1">
+                                        <li>• المنامة والمحرق: خلال 24 ساعة</li>
+                                        <li>• باقي مناطق البحرين: خلال 48 ساعة</li>
+                                        <li>• خارج البحرين: 3-5 أيام عمل</li>
+                                    </ul>
+                                </div>
+                                <p class="text-gray-600">سنرسل لك رسالة نصية ورابط تتبع فور شحن طلبك لمتابعة حالة التوصيل.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- FAQ 2 - Product -->
+                <div class="faq-container fade-in" data-category="product">
+                    <input class="hidden" type="checkbox" id="faq-210" name="faqs" value="210">
+                    <div class="faqs-list__item bg-white relative overflow-hidden rounded-xl border-2 border-gray-200 hover:border-purple-200 transition-all duration-300">
+                        <label class="block cursor-pointer p-6 pe-16 text-sm leading-6 transition font-semibold text-gray-800" for="faq-210">
+                            لماذا أختار ASTRO؟
+                            <i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>
+                        </label>
+                        <div class="answer-container">
+                            <div class="faq-answer max-h-0 -translate-y-2 overflow-y-auto px-6 leading-6 text-sm opacity-0 transition-all duration-500">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div class="bg-green-50 p-3 rounded-lg">
+                                        <p class="text-green-800 font-semibold">✨ جودة عالية</p>
+                                        <p class="text-green-700 text-xs">طبقة نانو مقاومة للماء</p>
+                                    </div>
+                                    <div class="bg-blue-50 p-3 rounded-lg">
+                                        <p class="text-blue-800 font-semibold">🎯 دقة فائقة</p>
+                                        <p class="text-blue-700 text-xs">سطح ناعم للحركة المثالية</p>
+                                    </div>
+                                </div>
+                                <p class="text-gray-600">نهتم بجودة المنتج وراحة العميل، مع ضمان سنة كاملة وخدمة عملاء متميزة.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 3 - Payment -->
+                <div class="faq-container fade-in" data-category="payment">
+                    <input class="hidden" type="checkbox" id="faq-310" name="faqs" value="310">
+                    <div class="faqs-list__item bg-white relative overflow-hidden rounded-xl border-2 border-gray-200 hover:border-purple-200 transition-all duration-300">
+                        <label class="block cursor-pointer p-6 pe-16 text-sm leading-6 transition font-semibold text-gray-800" for="faq-310">
+                            هل يمكنني إرجاع المنتج؟
+                            <i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>
+                        </label>
+                        <div class="answer-container">
+                            <div class="faq-answer max-h-0 -translate-y-2 overflow-y-auto px-6 leading-6 text-sm opacity-0 transition-all duration-500">
+                                <div class="bg-orange-50 p-4 rounded-lg mb-4">
+                                    <p class="text-orange-800 font-semibold mb-2">📋 شروط الإرجاع:</p>
+                                    <ul class="text-orange-700 space-y-1">
+                                        <li>• خلال 14 يوم من تاريخ الاستلام</li>
+                                        <li>• المنتج في حالته الأصلية</li>
+                                        <li>• مع العبوة والفاتورة الأصلية</li>
+                                    </ul>
+                                </div>
+                                <p class="text-gray-600">نضمن استرداد كامل للمبلغ أو استبدال المنتج حسب رغبتك.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 4 - Payment -->
+                <div class="faq-container fade-in" data-category="payment">
+                    <input class="hidden" type="checkbox" id="faq-410" name="faqs" value="410">
+                    <div class="faqs-list__item bg-white relative overflow-hidden rounded-xl border-2 border-gray-200 hover:border-purple-200 transition-all duration-300">
+                        <label class="block cursor-pointer p-6 pe-16 text-sm leading-6 transition font-semibold text-gray-800" for="faq-410">
+                            ما هي طرق الدفع المتاحة؟
+                            <i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>
+                        </label>
+                        <div class="answer-container">
+                            <div class="faq-answer max-h-0 -translate-y-2 overflow-y-auto px-6 leading-6 text-sm opacity-0 transition-all duration-500">
+                                <div class="grid grid-cols-2 gap-3 mb-4">
+                                    <div class="bg-blue-50 p-3 rounded-lg text-center">
+                                        <p class="text-blue-800 font-semibold">💳 البطاقات</p>
+                                        <p class="text-blue-700 text-xs">فيزا، ماستركارد</p>
+                                    </div>
+                                    <div class="bg-green-50 p-3 rounded-lg text-center">
+                                        <p class="text-green-800 font-semibold">📱 بنفت</p>
+                                        <p class="text-green-700 text-xs">دفع إلكتروني آمن</p>
+                                    </div>
+                                    <div class="bg-yellow-50 p-3 rounded-lg text-center col-span-2">
+                                        <p class="text-yellow-800 font-semibold">🚚 الدفع عند الاستلام</p>
+                                        <p class="text-yellow-700 text-xs">متاح داخل مملكة البحرين</p>
+                                    </div>
+                                </div>
+                                <p class="text-gray-600">جميع المعاملات آمنة ومشفرة بأحدث تقنيات الحماية.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 5 - Product -->
+                <div class="faq-container fade-in" data-category="product">
+                    <input class="hidden" type="checkbox" id="faq-510" name="faqs" value="510">
+                    <div class="faqs-list__item bg-white relative overflow-hidden rounded-xl border-2 border-gray-200 hover:border-purple-200 transition-all duration-300">
+                        <label class="block cursor-pointer p-6 pe-16 text-sm leading-6 transition font-semibold text-gray-800" for="faq-510">
+                            كيف أختار المقاس المناسب؟
+                            <i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>
+                        </label>
+                        <div class="answer-container">
+                            <div class="faq-answer max-h-0 -translate-y-2 overflow-y-auto px-6 leading-6 text-sm opacity-0 transition-all duration-500">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                                    <div class="bg-red-50 p-3 rounded-lg text-center">
+                                        <p class="text-red-800 font-semibold">📱 صغير</p>
+                                        <p class="text-red-700 text-xs">25×20 سم</p>
+                                        <p class="text-red-600 text-xs">للاستخدام المحمول</p>
+                                    </div>
+                                    <div class="bg-blue-50 p-3 rounded-lg text-center">
+                                        <p class="text-blue-800 font-semibold">💻 متوسط</p>
+                                        <p class="text-blue-700 text-xs">35×25 سم</p>
+                                        <p class="text-blue-600 text-xs">للاستخدام العادي</p>
+                                    </div>
+                                    <div class="bg-green-50 p-3 rounded-lg text-center">
+                                        <p class="text-green-800 font-semibold">🎮 كبير</p>
+                                        <p class="text-green-700 text-xs">45×35 سم</p>
+                                        <p class="text-green-600 text-xs">للألعاب والتصميم</p>
+                                    </div>
+                                </div>
+                                <p class="text-gray-600">اختر حسب مساحة مكتبك وطريقة استخدامك. المقاس الكبير مثالي للألعاب والعمل المكثف.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 6 - Support -->
+                <div class="faq-container fade-in" data-category="support">
+                    <input class="hidden" type="checkbox" id="faq-610" name="faqs" value="610">
+                    <div class="faqs-list__item bg-white relative overflow-hidden rounded-xl border-2 border-gray-200 hover:border-purple-200 transition-all duration-300">
+                        <label class="block cursor-pointer p-6 pe-16 text-sm leading-6 transition font-semibold text-gray-800" for="faq-610">
+                            هل المنتجات أصلية؟
+                            <i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>
+                        </label>
+                        <div class="answer-container">
+                            <div class="faq-answer max-h-0 -translate-y-2 overflow-y-auto px-6 leading-6 text-sm opacity-0 transition-all duration-500">
+                                <div class="bg-green-50 p-4 rounded-lg mb-4">
+                                    <p class="text-green-800 font-semibold mb-2">✅ ضماناتنا:</p>
+                                    <ul class="text-green-700 space-y-1">
+                                        <li>• منتجات أصلية 100%</li>
+                                        <li>• ضمان سنة كاملة</li>
+                                        <li>• خدمة ما بعد البيع</li>
+                                        <li>• دعم فني متخصص</li>
+                                    </ul>
+                                </div>
+                                <p class="text-gray-600">نعمل مع أفضل المصانع المعتمدة ونضمن جودة كل منتج قبل الشحن.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 7 - Support -->
+                <div class="faq-container fade-in" data-category="support">
+                    <input class="hidden" type="checkbox" id="faq-710" name="faqs" value="710">
+                    <div class="faqs-list__item bg-white relative overflow-hidden rounded-xl border-2 border-gray-200 hover:border-purple-200 transition-all duration-300">
+                        <label class="block cursor-pointer p-6 pe-16 text-sm leading-6 transition font-semibold text-gray-800" for="faq-710">
+                            كيف أتواصل مع خدمة العملاء؟
+                            <i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>
+                        </label>
+                        <div class="answer-container">
+                            <div class="faq-answer max-h-0 -translate-y-2 overflow-y-auto px-6 leading-6 text-sm opacity-0 transition-all duration-500">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+                                    <div class="bg-blue-50 p-3 rounded-lg">
+                                        <p class="text-blue-800 font-semibold">📞 الهاتف</p>
+                                        <p class="text-blue-700 text-xs">+973 1234 5678</p>
+                                        <p class="text-blue-600 text-xs">9 ص - 9 م</p>
+                                    </div>
+                                    <div class="bg-green-50 p-3 rounded-lg">
+                                        <p class="text-green-800 font-semibold">📧 البريد</p>
+                                        <p class="text-green-700 text-xs">support@mousepadpro.com</p>
+                                        <p class="text-green-600 text-xs">رد خلال 24 ساعة</p>
+                                    </div>
+                                    <div class="bg-purple-50 p-3 rounded-lg">
+                                        <p class="text-purple-800 font-semibold">💬 الدردشة</p>
+                                        <p class="text-purple-700 text-xs">دردشة مباشرة</p>
+                                        <p class="text-purple-600 text-xs">متاح على الموقع</p>
+                                    </div>
+                                    <div class="bg-pink-50 p-3 rounded-lg">
+                                        <p class="text-pink-800 font-semibold">📱 واتساب</p>
+                                        <p class="text-pink-700 text-xs">+973 3456 7890</p>
+                                        <p class="text-pink-600 text-xs">رد سريع</p>
+                                    </div>
+                                </div>
+                                <p class="text-gray-600">فريق خدمة العملاء متاح لمساعدتك في أي وقت. نحن هنا لضمان رضاك التام.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ 8 - Shipping -->
+                <div class="faq-container fade-in" data-category="shipping">
+                    <input class="hidden" type="checkbox" id="faq-810" name="faqs" value="810">
+                    <div class="faqs-list__item bg-white relative overflow-hidden rounded-xl border-2 border-gray-200 hover:border-purple-200 transition-all duration-300">
+                        <label class="block cursor-pointer p-6 pe-16 text-sm leading-6 transition font-semibold text-gray-800" for="faq-810">
+                            هل الشحن مجاني؟
+                            <i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>
+                        </label>
+                        <div class="answer-container">
+                            <div class="faq-answer max-h-0 -translate-y-2 overflow-y-auto px-6 leading-6 text-sm opacity-0 transition-all duration-500">
+                                <div class="bg-green-50 p-4 rounded-lg mb-4">
+                                    <p class="text-green-800 font-semibold mb-2">🚚 الشحن المجاني:</p>
+                                    <ul class="text-green-700 space-y-1">
+                                        <li>• للطلبات أكثر من 50 دينار بحريني</li>
+                                        <li>• داخل مملكة البحرين فقط</li>
+                                        <li>• خارج البحرين: رسوم شحن إضافية</li>
+                                    </ul>
+                                </div>
+                                <p class="text-gray-600">نسعى لتوفير أفضل خدمة شحن بأقل التكاليف لعملائنا الكرام.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>                 </section>
+        <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Company Info -->
+                <div>
+                    <h4 class="text-xl font-bold mb-4">🖱️ ASTRO</h4>
+                    <p class="text-gray-300 mb-4">متجرك الأول للماوس بادات الاحترافية في البحرين</p>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <a href="#" class="text-gray-300 hover:text-white transition">📘</a>
+                        <a href="#" class="text-gray-300 hover:text-white transition">📷</a>
+                        <a href="#" class="text-gray-300 hover:text-white transition">🐦</a>
+                        <a href="#" class="text-gray-300 hover:text-white transition">📧</a>
+                    </div>
+                </div>
+                
+                <!-- Quick Links -->
+                <div>
+                    <h4 class="text-lg font-bold mb-4">روابط سريعة</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-300 hover:text-white transition">الرئيسية</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition">المنتجات</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition">من نحن</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition">اتصل بنا</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Customer Service -->
+                <div>
+                    <h4 class="text-lg font-bold mb-4">خدمة العملاء</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-300 hover:text-white transition">الأسئلة الشائعة</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition">سياسة الإرجاع</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition">الشحن والتوصيل</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition">الدعم الفني</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Contact Info -->
+                <div>
+                    <h4 class="text-lg font-bold mb-4">معلومات التواصل</h4>
+                    <div class="space-y-2 text-gray-300">
+                        <p>📍 المنامة، البحرين</p>
+                        <p>📞 +973 1234 5678</p>
+                        <p>📧 info@mousepadpro.bh</p>
+                        <p>🕒 السبت - الخميس: 9:00 - 18:00</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center">
+                <p class="text-gray-300">&copy; 2024 ASTRO. جميع الحقوق محفوظة.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="shared_data.js"></script>
+    <script src="script_enhanced.js"></script>
+    <script>
+        // Search functionality
+        function searchFAQs() {
+            const searchTerm = document.getElementById('faqSearch').value.toLowerCase();
+            const faqContainers = document.querySelectorAll('.faq-container');
+            let visibleCount = 0;
+
+            faqContainers.forEach(container => {
+                const question = container.querySelector('label').textContent.toLowerCase();
+                const answer = container.querySelector('.faq-answer').textContent.toLowerCase();
+                
+                if (question.includes(searchTerm) || answer.includes(searchTerm)) {
+                    container.style.display = 'block';
+                    visibleCount++;
+                    
+                    // Highlight search terms
+                    if (searchTerm.length > 0) {
+                        highlightText(container, searchTerm);
+                    }
+                } else {
+                    container.style.display = 'none';
+                }
+            });
+
+            // Show/hide no results message
+            document.getElementById('noResults').classList.toggle('hidden', visibleCount > 0);
+        }
+
+        // Highlight search terms
+        function highlightText(container, searchTerm) {
+            const label = container.querySelector('label');
+            const originalText = label.textContent;
+            const highlightedText = originalText.replace(
+                new RegExp(searchTerm, 'gi'),
+                match => `<span class="search-highlight">${match}</span>`
+            );
+            
+            // Only update if there's a match
+            if (highlightedText !== originalText) {
+                label.innerHTML = highlightedText.replace(
+                    /<i class="faq-item[^>]*>.*?<\/i>/,
+                    '<i class="faq-item open-badge absolute top-5 end-4 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 transition-all duration-300 text-xl font-bold">+</i>'
+                );
+            }
+        }
+
+        // Filter FAQs by category
+        function filterFAQs(category) {
+            const faqContainers = document.querySelectorAll('.faq-container');
+            const filterButtons = document.querySelectorAll('.category-filter');
+            
+            // Update active button
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            let visibleCount = 0;
+            
+            faqContainers.forEach(container => {
+                if (category === 'all' || container.dataset.category === category) {
+                    container.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    container.style.display = 'none';
+                }
+            });
+
+            // Clear search when filtering
+            document.getElementById('faqSearch').value = '';
+            
+            // Show/hide no results message
+            document.getElementById('noResults').classList.toggle('hidden', visibleCount > 0);
+        }
+
+        // Clear search
+        function clearSearch() {
+            document.getElementById('faqSearch').value = '';
+            searchFAQs();
+            
+            // Reset to show all
+            const allButton = document.querySelector('.category-filter');
+            allButton.click();
+        }
+
+        // Contact support functions
+        function contactSupport(method) {
+            switch(method) {
+                case 'phone':
+                    alert('سيتم الاتصال بك خلال دقائق على الرقم المسجل');
+                    break;
+                case 'email':
+                    window.location.href = 'mailto:support@mousepadpro.com?subject=استفسار من الأسئلة الشائعة';
+                    break;
+                case 'chat':
+                    alert('سيتم فتح نافذة الدردشة المباشرة');
+                    break;
+            }
+        }
+
+        // Navigation
+        function goHome() {
+            window.location.href = 'admin_panel.html';
+        }
+
+        // Add scroll animations
+        function addScrollAnimations() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.animationDelay = Math.random() * 0.3 + 's';
+                        entry.target.classList.add('fade-in');
+                    }
+                });
+            });
+
+            document.querySelectorAll('.faq-container').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            addScrollAnimations();
+        });
+    </script>
+</body>
+</html>
+

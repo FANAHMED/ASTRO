@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جميع المنتجات - ASTRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'arabic': ['Tajawal', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', Arial, sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .modal-backdrop { backdrop-filter: blur(5px); }
+        .filter-btn { transition: all 0.3s ease; }
+        .filter-btn.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <a href="ASTRO_enhanced.html" class="text-2xl font-bold text-purple-600">🖱️ ASTRO</a>
+                </div>
+                
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <button id="searchButton" class="p-2 text-gray-600 hover:text-purple-600">🔍</button>
+                    <button id="cartButton" class="p-2 text-gray-600 hover:text-purple-600 relative">
+                        🛒 <span id="cartCount" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-1">0</span>
+                    </button>
+                    <div class="relative">
+                        <button id="userButton" class="p-2 text-gray-600 hover:text-purple-600">👤</button>
+                        <div id="userMenu" class="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg min-w-48 z-50 hidden">
+                            <div id="userMenuContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Page Header -->
+    <section class="bg-gradient-to-r from-purple-600 to-purple-800 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold mb-4">جميع المنتجات</h1>
+                <p class="text-lg">اكتشف مجموعتنا الكاملة من ماوس بادات عالية الجودة</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filters and Search -->
+    <section class="py-8 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+                <!-- Category Filters -->
+                <div class="flex flex-wrap gap-2">
+                    <button class="filter-btn active px-4 py-2 rounded-lg border border-gray-300" data-category="all">
+                        جميع المنتجات
+                    </button>
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300" data-category="ألعاب">
+                        ألعاب
+                    </button>
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300" data-category="مكتبي">
+                        مكتبي
+                    </button>
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300" data-category="RGB">
+                        RGB
+                    </button>
+                    <button class="filter-btn px-4 py-2 rounded-lg border border-gray-300" data-category="فاخر">
+                        فاخر
+                    </button>
+                </div>
+
+                <!-- Sort Options -->
+                <div class="flex items-center gap-4">
+                    <label class="text-gray-600">ترتيب حسب:</label>
+                    <select id="sortSelect" class="border border-gray-300 rounded-lg px-3 py-2">
+                        <option value="name">الاسم</option>
+                        <option value="price-low">السعر: من الأقل للأعلى</option>
+                        <option value="price-high">السعر: من الأعلى للأقل</option>
+                        <option value="rating">التقييم</option>
+                        <option value="sales">الأكثر مبيعاً</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Products Grid -->
+    <section class="py-12">
+        <div class="container mx-auto px-4">
+            <div id="productsCount" class="mb-6 text-gray-600"></div>
+            <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <!-- Products will be loaded here -->
+            </div>
+            
+            <!-- Loading State -->
+            <div id="loadingState" class="text-center py-12">
+                <div class="text-6xl mb-4">⏳</div>
+                <p class="text-gray-600">جاري تحميل المنتجات...</p>
+            </div>
+
+            <!-- No Products State -->
+            <div id="noProductsState" class="text-center py-12 hidden">
+                <div class="text-6xl mb-4">📦</div>
+                <p class="text-gray-600">لا توجد منتجات تطابق الفلتر المحدد</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cart Modal -->
+    <div id="cartModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">سلة التسوق</h3>
+                    <button id="closeCartModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <div id="cartItems" class="space-y-4 mb-4">
+                    <!-- Cart items will be loaded here -->
+                </div>
+                <div class="border-t pt-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="font-bold">المجموع:</span>
+                        <span id="cartTotal" class="font-bold text-purple-600">0 د.ب</span>
+                    </div>
+                    <button id="checkoutBtn" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition">
+                        إتمام الطلب
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Modal -->
+    <div id="searchModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-4xl w-full p-6 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">البحث في المنتجات</h3>
+                    <button onclick="app.hideSearchModal()" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                
+                <div class="mb-6">
+                    <div class="flex gap-4">
+                        <input type="text" id="searchInput" class="flex-1 border border-gray-300 rounded-lg px-4 py-3 text-lg" placeholder="ابحث عن المنتجات..." onkeypress="if(event.key==='Enter') app.performSearch()">
+                        <button onclick="app.performSearch()" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition font-semibold">
+                            بحث 🔍
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="searchResults">
+                    <div class="text-center py-8 text-gray-500">
+                        <div class="text-6xl mb-4">🔍</div>
+                        <p>ابحث عن المنتجات التي تريدها</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">تسجيل الدخول</h3>
+                    <button id="closeLoginModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">البريد الإلكتروني</label>
+                        <input type="email" id="loginEmail" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">كلمة المرور</label>
+                        <input type="password" id="loginPassword" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition">
+                        تسجيل الدخول
+                    </button>
+                </form>
+                <div class="mt-4 text-center">
+                    <button id="showRegisterForm" class="text-purple-600 hover:underline">إنشاء حساب جديد</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="registerModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">إنشاء حساب جديد</h3>
+                    <button id="closeRegisterModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <form id="registerForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الاسم الكامل</label>
+                        <input type="text" id="registerName" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">البريد الإلكتروني</label>
+                        <input type="email" id="registerEmail" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">رقم الهاتف</label>
+                        <input type="tel" id="registerPhone" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">العنوان</label>
+                        <input type="text" id="registerAddress" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">كلمة المرور</label>
+                        <input type="password" id="registerPassword" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition">
+                        إنشاء الحساب
+                    </button>
+                </form>
+                <div class="mt-4 text-center">
+                    <button id="showLoginForm" class="text-purple-600 hover:underline">لديك حساب؟ تسجيل الدخول</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkoutModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">إتمام الطلب</h3>
+                    <button id="closeCheckoutModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <form id="checkoutForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">الاسم الكامل</label>
+                        <input type="text" id="customerName" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">رقم الهاتف</label>
+                        <input type="tel" id="customerPhone" class="w-full border border-gray-300 rounded-lg px-3 py-2" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">العنوان</label>
+                        <textarea id="customerAddress" class="w-full border border-gray-300 rounded-lg px-3 py-2" rows="3" required></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">طريقة الدفع</label>
+                        <select id="paymentMethod" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                            <option value="cash">الدفع عند الاستلام</option>
+                            <option value="card">بطاقة ائتمانية</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition">
+                        تأكيد الطلب
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Success Modal -->
+    <div id="orderSuccessModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-md w-full p-6 text-center">
+                <div class="text-6xl mb-4">🎉</div>
+                <h3 class="text-2xl font-bold text-green-600 mb-4">شكراً لطلبك!</h3>
+                <p class="text-gray-600 mb-6">تم استلام طلبك بنجاح وسيتم التواصل معك قريباً</p>
+                <button id="closeOrderSuccessModal" class="w-full bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400 transition">
+                    إغلاق
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="shared_data.js"></script>
+    <script src="products.js"></script>
+</body>
+</html>
+

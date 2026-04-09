@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تفاصيل المنتج - ASTRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="shared_data.js"></script>
+    <style>
+
+        .cart-sidebar { position: fixed; top: 0; right: -400px; width: 400px; height: 100vh; background: white; z-index: 1000; transition: right 0.3s ease; box-shadow: -5px 0 15px rgba(0,0,0,0.1); }
+        .cart-sidebar.open { right: 0; }
+        .cart-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+        .cart-overlay.open { opacity: 1; visibility: visible; }
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .modal-backdrop {
+            backdrop-filter: blur(5px);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sidebar-cart {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .sidebar-cart.open {
+            right: 0;
+        }
+        
+
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-4 space-x-reverse">
+                <a href="ASTRO_enhanced.html" class="text-2xl font-bold text-purple-600">🖱️ ASTRO</a>
+            </div>
+            
+            <div class="flex items-center space-x-4 space-x-reverse">
+                <button id="searchButton" class="p-2 text-purple-600 hover:bg-purple-100 rounded-lg transition">🔍</button>
+                <button id="cartButton" class="p-2 text-purple-600 hover:bg-purple-100 rounded-lg transition relative">
+                    🛒 <span id="cartCount" class="bg-red-500 text-white text-xs rounded-full px-2 py-1 ml-1">0</span>
+                </button>
+                <button id="userButton" class="p-2 text-purple-600 hover:bg-purple-100 rounded-lg transition">👤</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb -->
+        <nav class="mb-8">
+            <div class="flex items-center space-x-2 space-x-reverse text-sm text-gray-600">
+                <a href="ASTRO_enhanced.html" class="hover:text-purple-600">الرئيسية</a>
+                <span>←</span>
+                <a href="products.html" class="hover:text-purple-600">المنتجات</a>
+                <span>←</span>
+                <span id="breadcrumbProduct" class="text-purple-600">تفاصيل المنتج</span>
+            </div>
+        </nav>
+
+        <!-- Product Details -->
+        <div id="productDetails" class="bg-white rounded-lg shadow-lg p-8 mb-12 fade-in">
+            <!-- Product content will be loaded here -->
+        </div>
+
+        <!-- Related Products -->
+        <section class="mb-12">
+            <h3 class="text-3xl font-bold text-center mb-8">منتجات قد تعجبك</h3>
+            <div id="relatedProducts" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Related products will be loaded here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Cart Sidebar -->
+    <div id="cartOverlay" class="cart-overlay"></div>
+    <div id="cartSidebar" class="sidebar-cart">
+        <div class="p-6 border-b">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xl font-bold">سلة المشتريات</h3>
+                <button id="closeCartButton" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+        </div>
+        
+        <div id="cartItems" class="p-6 flex-1">
+            <!-- Cart items will be loaded here -->
+        </div>
+        
+        <div class="p-6 border-t bg-gray-50">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-lg font-bold">الإجمالي:</span>
+                <span id="cartTotal" class="text-xl font-bold text-purple-600">0 د.ب</span>
+            </div>
+            <button id="checkoutButton" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition">
+                إتمام الطلب
+            </button>
+        </div>
+    </div>
+
+    <!-- Search Modal -->
+    <div id="searchModal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-4xl w-full max-h-[80vh] overflow-y-auto">
+                <div class="p-6 border-b">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold">البحث في المنتجات</h3>
+                        <button id="closeSearchModal" class="text-gray-500 hover:text-gray-700">✕</button>
+                    </div>
+                    <div class="flex gap-4">
+                        <input type="text" id="searchInput" placeholder="ابحث عن المنتجات..." class="flex-1 border border-gray-300 rounded-lg px-4 py-2">
+                        <button id="performSearch" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition">
+                            بحث 🔍
+                        </button>
+                    </div>
+                </div>
+                <div id="searchResults" class="p-6">
+                    <div class="text-center py-12">
+                        <div class="text-6xl mb-4">🔍</div>
+                        <p class="text-gray-600">ابحث عن المنتجات التي تريدها</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="product_detail.js"></script>
+</body>
+</html>
+
